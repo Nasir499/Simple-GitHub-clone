@@ -217,12 +217,54 @@ The current backend `package.json` does not define an automated test suite (`npm
 
 **Test Envelope:** Windows (`win32` `10.0.26300` `x64`), Node.js `v22.20.0`, npm `11.1.0`, 16 logical cores (`AMD Ryzen 7 6800H`), `15.26 GB` RAM. Backend API and local load tests ran against Express `mainrouter` using in-memory Mongoose model and AWS S3 client stubs (offline sandbox; no live MongoDB Atlas or AWS S3 network calls). Full details and JSON outputs are in [`benchmarks/`](benchmarks/README.md).
 
-| Check / Suite | Command | Result | Key Verified Metrics | Artifact |
-|---|---|---|---|---|
-| **Backend API & RBAC** | `cd backend && npm run test:coverage` | `8/9` passed (`1` security finding) | `2.63s` (`2633.1 ms`); `77.92%` line / `68.92%` branch coverage (`100%` on `auth.middleware.js`); caught `SEC-001` in `getUserProfile` (`user.toObject()` leaks bcrypt hash) | [`backend-test-summary.json`](benchmarks/backend-test-summary.json) |
-| **`mygit` CLI Sync** | `cd mygit && npm test` | `7/7` passed (`100%`) | `11.51s` (`11513.84 ms`); `7` temp repo fixtures; avg latency: `push 403.28 ms`, `pull 431.70 ms`, `revert 378.51 ms`; verified `.gitignore` (note: `.mygitignore` is not loaded) | [`mygit-test-summary.json`](benchmarks/mygit-test-summary.json) |
-| **Frontend Lint & Build** | `cd frontend && npm run lint && npm run build` | Lint: `1` error (`0` warn); Build: passed | `115` modules in `1.82s`; `dist/` total `327.93 kB` raw / `101.36 kB` gzip (`index.js` `296.49 kB` / `95.19 kB` gzip) | [`frontend-smoke-summary.json`](benchmarks/frontend-smoke-summary.json) |
-| **Frontend Route Smoke** | `node frontend/tests/smoke.mjs` | Passed (`5/5` routes) | `Login`, `Signup`, `Dashboard`, `RepoDetail`, `IssueDetail` wired with auth guard; `vite preview` returned `200 OK` on all 5 routes & built assets | [`frontend-smoke-summary.json`](benchmarks/frontend-smoke-summary.json) |
-| **Local Load & Contention** | `node benchmarks/load-bench.mjs` | Passed (`0` `5xx`) | `2,193` reqs in `5.03s` (`20` concurrent, `50` warmup) = `435.62 RPS`; `1,755` `2xx` / `438` `4xx` (`403`); `p50 46.26 ms`, `p95 64.91 ms`, `p99 68.23 ms`; avg payload `32,797 B` | [`load-summary.json`](benchmarks/load-summary.json) |
+### Summary
+
+| Check / Suite | Command | Exit | Result | Key Verified Metrics | Artifact |
+|---|---|---|---|---|---|
+| **Backend API & RBAC** | `cd backend && npm run test:coverage` | `1` | `8/9` passed (`1` security finding) | `2,633.1 ms`; `77.92%` line / `68.92%` branch / `89.36%` function coverage | [`backend-test-summary.json`](benchmarks/backend-test-summary.json) |
+| **`mygit` CLI Sync** | `cd mygit && npm test` | `0` | `7/7` passed (`100%`) | `11,513.84 ms`; `7` temp repo fixtures; avg `push 403.28 ms`, `pull 431.70 ms`, `revert 378.51 ms` | [`mygit-test-summary.json`](benchmarks/mygit-test-summary.json) |
+| **Frontend ESLint** | `cd frontend && npm run lint` | `1` | `1` error, `0` warnings | `no-unused-vars` (`apiBaseUrl`) at `frontend/src/components/repo/RepoDetail.jsx:176:9` | [`frontend-smoke-summary.json`](benchmarks/frontend-smoke-summary.json) |
+| **Frontend Vite Build** | `cd frontend && npm run build` | `0` | Passed | `115` modules transformed in `1.82s`; `327.93 kB` raw / `101.36 kB` gzip | [`frontend-smoke-summary.json`](benchmarks/frontend-smoke-summary.json) |
+| **Frontend Route Smoke** | `node frontend/tests/smoke.mjs` | `0` | Passed (`5/5` routes) | `Login`, `Signup`, `Dashboard`, `RepoDetail`, `IssueDetail` wired + auth guard + `vite preview` `200 OK` | [`frontend-smoke-summary.json`](benchmarks/frontend-smoke-summary.json) |
+| **Local Load & Contention** | `node benchmarks/load-bench.mjs` | `0` | Passed (`0` `5xx`) | `2,193` reqs in `5.03s` (`20` concurrent, `50` warmup) = `435.62 RPS`; `p50 46.26 ms`, `p95 64.91 ms`, `p99 68.23 ms` | [`load-summary.json`](benchmarks/load-summary.json) |
+
+### Backend Coverage Breakdown (`node --test --experimental-test-coverage`)
+
+| File / Module | Line % | Branch % | Notes |
+|---|---|---|---|
+| **All Files** | `77.92%` | `68.92%` | `89.36%` function coverage across `4` suites, `9` tests |
+| `middlewares/auth.middleware.js` | `100.00%` | `100.00%` | Missing/malformed/invalid/expired JWTs rejected with `401` |
+| `middlewares/authorize.middleware.js` | `78.13%` | `55.56%` | Repository ownership RBAC (`403` non-owner) |
+| `middlewares/authorize-issue.middleware.js` | `81.08%` | `55.56%` | Issue author & repo owner RBAC (`403` unrelated user) |
+| `controllers/user.controller.js` | `85.16%` | `65.08%` | Signup, login, profile, follow toggle, activity map, cascade delete |
+| `controllers/repo.controller.js` | `84.40%` | `52.08%` | Repo CRUD, visibility isolation, S3 push/fetch/delete |
+| `controllers/issue.controller.js` | `78.50%` | `45.00%` | Issue CRUD, repo linkage, validation |
+| `routes/main.route.js` | `7.13%` | `100.00%` | Low coverage due to embedded 325-line inline PowerShell/JS CLI bundle template |
+
+### `mygit` CLI Test & Latency Breakdown
+
+- **Coverage (`7/7` passed, `100%`):** `init`, `login` (valid + invalid password), `add` (`DEFAULT_IGNORE_NAMES`, `DEFAULT_IGNORE_EXTS`, `.gitignore`), `commit` (`HEAD` parent chain + staging reset), `push` (authorized upload, idempotent duplicate-push no-op, unauthorized `403` exit `1`), `pull` (remote fetch + conflicting local file overwrite), and `revert` + `clean`.
+- **Measured Latencies (avg across fixtures):** `push` `403.28 ms` | `pull` `431.70 ms` | `revert` `378.51 ms`.
+
+### Frontend Bundle & Smoke Details
+
+| Asset / Probe | Measurement / Status |
+|---|---|
+| `dist/index.html` | `0.46 kB` (`0.29 kB` gzip) |
+| `dist/assets/index-C5GvQIEq.css` | `30.98 kB` (`5.88 kB` gzip) |
+| `dist/assets/index-CqZbMexJ.js` | `296.49 kB` (`95.19 kB` gzip) |
+| `vite preview` HTTP Probes | `/` (`200`), `/auth` (`200`), `/signup` (`200`), `/repo/demo` (`200`), `/issue/demo` (`200`), plus built CSS/JS assets (`200`) |
+
+### Local Load & Contention Benchmark (`benchmarks/load-bench.mjs`)
+
+- **Workload Mix:** `40%` public reads (`GET /repo/all`, `GET /issue/all/:repoId`), `40%` authorized writes (`POST /issue/create/:repoId`, `POST /repo/:id/push`), `20%` contested unauthorized writes (`PUT /repo/update/:id` -> `403`).
+- **Throughput & Statuses:** `2,193` total requests in `5.03s` (`435.62 RPS`), `1,755` `2xx` (`1,316` `200`, `439` `201`), `438` `4xx` (`438` `403`), `0` `5xx`.
+- **Latency & Payload:** `p50` `46.26 ms` | `p95` `64.91 ms` | `p99` `68.23 ms` | `max` `72.55 ms` | avg payload `32,797 B` (`max` `210,457 B`).
+
+### Verified Findings & Limitations
+
+- **Security Finding (`SEC-001`):** `backend/controllers/user.controller.js:79` (`getUserProfile`) calls `user.toObject()` instead of `user.toJSON()`, returning the bcrypt `password` hash in `GET /getProfile/:id` responses.
+- **Ignore Rule Gap:** `mygit/utils/ignore.js` loads `.gitignore` only; `.mygitignore` is not read.
+- **Environment Constraints:** `k6`, `artillery`, `mongod`, and a headless browser (`jsdom`/Playwright) were unavailable in the offline sandbox, so load tests used `benchmarks/load-bench.mjs` against in-memory stubs and frontend smoke checks verified `vite preview` HTTP `200` responses + static route/auth-guard wiring rather than full browser DOM rendering.
 
 
