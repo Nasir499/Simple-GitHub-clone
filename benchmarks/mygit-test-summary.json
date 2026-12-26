@@ -1,0 +1,25 @@
+{
+  "suite": "mygit/tests/cli.test.js",
+  "command": "npm test",
+  "totals": {
+    "tests": 7,
+    "passed": 7,
+    "failed": 0,
+    "pass_rate_percent": 100.0,
+    "duration_ms": 11513.84
+  },
+  "fixtures": {
+    "temp_repos_created": 7,
+    "ignore_rules_checked": [
+      "DEFAULT_IGNORE_NAMES",
+      "DEFAULT_IGNORE_EXTS",
+      ".gitignore",
+      ".mygitignore_gap"
+    ]
+  },
+  "latency_ms": {
+    "push_avg": 403.28,
+    "pull_avg": 431.7,
+    "revert_avg": 378.51
+  }
+}

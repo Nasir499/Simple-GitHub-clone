@@ -1,0 +1,31 @@
+{
+  "suite": "backend/tests/api.test.js",
+  "command": "npm run test:coverage",
+  "environment": "In-memory Mongoose model & S3 client stubs (offline sandbox)",
+  "totals": {
+    "tests": 9,
+    "suites": 4,
+    "passed": 8,
+    "failed": 1,
+    "skipped": 0,
+    "duration_ms": 2633.1
+  },
+  "coverage_percent": {
+    "all_files": { "lines": 77.92, "branches": 68.92, "functions": 89.36 },
+    "auth_middleware": { "lines": 100.0, "branches": 100.0 },
+    "authorize_middleware": { "lines": 78.13, "branches": 55.56 },
+    "authorize_issue_middleware": { "lines": 81.08, "branches": 55.56 },
+    "user_controller": { "lines": 85.16, "branches": 65.08 },
+    "repo_controller": { "lines": 84.4, "branches": 52.08 },
+    "issue_controller": { "lines": 78.5, "branches": 45.0 },
+    "main_route": { "lines": 7.13, "branches": 100.0 }
+  },
+  "security_findings": [
+    {
+      "id": "SEC-001",
+      "file": "backend/controllers/user.controller.js",
+      "line": 79,
+      "summary": "GET /getProfile/:id calls user.toObject() instead of user.toJSON(), leaking bcrypt password hash in JSON response."
+    }
+  ]
+}

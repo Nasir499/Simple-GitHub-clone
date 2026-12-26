@@ -1,0 +1,37 @@
+{
+  "eslint": {
+    "command": "npm run lint",
+    "exit_code": 1,
+    "errors": 1,
+    "warnings": 0,
+    "details": [
+      "frontend/src/components/repo/RepoDetail.jsx:176:9 - 'apiBaseUrl' is assigned a value but never used (no-unused-vars)"
+    ]
+  },
+  "vite_build": {
+    "command": "npm run build",
+    "exit_code": 0,
+    "modules_transformed": 115,
+    "build_time_s": 1.82,
+    "assets": [
+      { "file": "dist/index.html", "raw_kb": 0.46, "gzip_kb": 0.29 },
+      { "file": "dist/assets/index-C5GvQIEq.css", "raw_kb": 30.98, "gzip_kb": 5.88 },
+      { "file": "dist/assets/index-CqZbMexJ.js", "raw_kb": 296.49, "gzip_kb": 95.19 }
+    ],
+    "total_raw_kb": 327.93,
+    "total_gzip_kb": 101.36
+  },
+  "smoke_checks": {
+    "command": "node tests/smoke.mjs",
+    "exit_code": 0,
+    "routes_wired": ["Login", "Signup", "Dashboard", "RepoDetail", "IssueDetail"],
+    "http_probes": {
+      "/": 200,
+      "/auth": 200,
+      "/signup": 200,
+      "/repo/demo": 200,
+      "/issue/demo": 200
+    },
+    "note": "Verified static route wiring, auth guard redirect logic, and vite preview HTTP 200 responses; full browser DOM rendering was not run (no headless browser/jsdom in offline sandbox)."
+  }
+}

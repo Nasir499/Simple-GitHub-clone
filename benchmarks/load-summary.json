@@ -1,0 +1,34 @@
+{
+  "tool": "benchmarks/load-bench.mjs (Node v22 fetch, k6/artillery not installed)",
+  "environment": "Local loopback (127.0.0.1) with in-memory Mongoose & S3 stubs",
+  "config": {
+    "concurrency": 20,
+    "duration_s": 5.03,
+    "warmup_requests": 50,
+    "workload_mix": "40% public reads, 40% authorized writes (issue/push), 20% contested unauthorized writes (403)"
+  },
+  "results": {
+    "total_requests": 2193,
+    "rps": 435.62,
+    "status_buckets": {
+      "2xx": 1755,
+      "4xx": 438,
+      "5xx": 0
+    },
+    "status_codes": {
+      "200": 1316,
+      "201": 439,
+      "403": 438
+    },
+    "latency_ms": {
+      "p50": 46.26,
+      "p95": 64.91,
+      "p99": 68.23,
+      "max": 72.55
+    },
+    "response_payload_bytes": {
+      "avg": 32797,
+      "max": 210457
+    }
+  }
+}
