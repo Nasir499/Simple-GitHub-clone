@@ -211,3 +211,18 @@ The current backend `package.json` does not define an automated test suite (`npm
 | **CLI Staging Cleanup** | `mygit clean` | Instant 1-line command to wipe stale staged snapshots and reset local tracking state. |
 | **Metadata Isolation** | `commit.json` exclusion | Keeps commit snapshot metadata separate from project code payload lists in S3. |
 
+---
+
+## Testing & Benchmarks
+
+**Test Envelope:** Windows (`win32` `10.0.26300` `x64`), Node.js `v22.20.0`, npm `11.1.0`, 16 logical cores (`AMD Ryzen 7 6800H`), `15.26 GB` RAM. Backend API and local load tests ran against Express `mainrouter` using in-memory Mongoose model and AWS S3 client stubs (offline sandbox; no live MongoDB Atlas or AWS S3 network calls). Full details and JSON outputs are in [`benchmarks/`](benchmarks/README.md).
+
+| Check / Suite | Command | Result | Key Verified Metrics | Artifact |
+|---|---|---|---|---|
+| **Backend API & RBAC** | `cd backend && npm run test:coverage` | `8/9` passed (`1` security finding) | `2.63s` (`2633.1 ms`); `77.92%` line / `68.92%` branch coverage (`100%` on `auth.middleware.js`); caught `SEC-001` in `getUserProfile` (`user.toObject()` leaks bcrypt hash) | [`backend-test-summary.json`](benchmarks/backend-test-summary.json) |
+| **`mygit` CLI Sync** | `cd mygit && npm test` | `7/7` passed (`100%`) | `11.51s` (`11513.84 ms`); `7` temp repo fixtures; avg latency: `push 403.28 ms`, `pull 431.70 ms`, `revert 378.51 ms`; verified `.gitignore` (note: `.mygitignore` is not loaded) | [`mygit-test-summary.json`](benchmarks/mygit-test-summary.json) |
+| **Frontend Lint & Build** | `cd frontend && npm run lint && npm run build` | Lint: `1` error (`0` warn); Build: passed | `115` modules in `1.82s`; `dist/` total `327.93 kB` raw / `101.36 kB` gzip (`index.js` `296.49 kB` / `95.19 kB` gzip) | [`frontend-smoke-summary.json`](benchmarks/frontend-smoke-summary.json) |
+| **Frontend Route Smoke** | `node frontend/tests/smoke.mjs` | Passed (`5/5` routes) | `Login`, `Signup`, `Dashboard`, `RepoDetail`, `IssueDetail` wired with auth guard; `vite preview` returned `200 OK` on all 5 routes & built assets | [`frontend-smoke-summary.json`](benchmarks/frontend-smoke-summary.json) |
+| **Local Load & Contention** | `node benchmarks/load-bench.mjs` | Passed (`0` `5xx`) | `2,193` reqs in `5.03s` (`20` concurrent, `50` warmup) = `435.62 RPS`; `1,755` `2xx` / `438` `4xx` (`403`); `p50 46.26 ms`, `p95 64.91 ms`, `p99 68.23 ms`; avg payload `32,797 B` | [`load-summary.json`](benchmarks/load-summary.json) |
+
+
